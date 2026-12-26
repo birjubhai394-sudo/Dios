@@ -1,0 +1,6 @@
+{
+  "appId": "com.dios.studio",
+  "appName": "DIOS",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

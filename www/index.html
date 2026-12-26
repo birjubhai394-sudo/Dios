@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DIOS</title>
+  <style>
+    :root {
+      --bg: #070a12;
+      --card: #121826;
+      --bar: #1a1f29;
+      --accent: #3b5bfd;
+      --accent-hover: #2f4be0;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2a3346;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(7, 10, 18, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dios-logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 1.1rem; color: #fff;
+    }
+    .brand-name { font-size: 1.3rem; font-weight: 800; letter-spacing: 2px; margin: 0; }
+    .account-btn {
+      background: var(--bar); color: var(--text);
+      border: 1px solid var(--border); border-radius: 99px;
+      padding: 7px 14px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 60;
+    }
+    .modal {
+      width: 100%; max-width: 420px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .modal p { margin: 0 0 14px; color: var(--muted); font-size: 0.85rem; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-size: 0.9rem;
+    }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+    .btn-save {
+      background: var(--accent); color: #fff; border: none;
+      border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer;
+    }
+    .btn-close {
+      background: var(--bar); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer;
+    }
+    main {
+      flex: 1; width: 100%; max-width: 720px;
+      margin: 0 auto; padding: 16px 16px 120px;
+    }
+    .empty-state { text-align: center; margin-top: 22vh; color: var(--muted); }
+    .empty-state .big-logo {
+      width: 62px; height: 62px; margin: 0 auto 12px; border-radius: 16px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid; place-items: center; font-weight: 900; font-size: 1.9rem; color: #fff;
+    }
+    .empty-state h2 { margin: 0; color: var(--text); letter-spacing: 3px; font-size: 1.5rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 99px;
+      font-size: 0.78rem; background: #1e293b; color: #60a5fa; margin-bottom: 10px;
+    }
+    .boost-box {
+      background: var(--bg); border-left: 3px solid var(--accent);
+      padding: 10px; border-radius: 8px; font-size: 0.82rem;
+      color: #cbd5e1; margin-bottom: 12px; line-height: 1.45;
+    }
+    .status-log {
+      background: var(--bg); padding: 10px; border-radius: 8px;
+      font-size: 0.82rem; color: #fbbf24; line-height: 1.5;
+    }
+    #output img, #output video { width: 100%; border-radius: 12px; margin-top: 8px; }
+    iframe {
+      width: 100%; height: 360px; border: 1px solid var(--border);
+      border-radius: 12px; background: #fff; margin-top: 8px;
+    }
+    .bottom-wrap {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      padding: 10px 12px 14px;
+      background: linear-gradient(transparent, var(--bg) 30%);
+      z-index: 30;
+    }
+    .dock-inner { max-width: 720px; margin: 0 auto; position: relative; }
+    .active-mode-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #1e293b; color: #93c5fd;
+      border: 1px solid #334155; border-radius: 99px;
+      padding: 3px 10px; font-size: 0.74rem; font-weight: 600;
+      margin: 0 0 6px 6px;
+    }
+    .plus-menu {
+      position: absolute; bottom: 68px; left: 0;
+      background: #1c2333; border: 1px solid var(--border);
+      border-radius: 14px; padding: 6px; width: 160px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .menu-item {
+      background: transparent; color: var(--text);
+      border: none; border-radius: 10px; padding: 10px 12px;
+      text-align: left; font-size: 0.9rem; font-weight: 500;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .menu-item:hover, .menu-item.active { background: #2b3650; color: #93c5fd; }
+    .input-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bar); border: 1px solid var(--border);
+      border-radius: 99px; padding: 6px 8px 6px 10px;
+    }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: transparent; border: none; color: #e5e7eb;
+      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    .icon-btn.listening { color: #22c55e; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+    input#command {
+      flex: 1; min-width: 0; background: transparent; color: var(--text);
+      border: none; outline: none; font-size: 0.95rem; padding: 8px 4px;
+    }
+    input#command::placeholder { color: var(--muted); }
+    .send-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: var(--accent); border: none; color: #fff;
+      display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    }
+    .send-btn:hover { background: var(--accent-hover); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dios-logo">D</div>
+      <h1 class="brand-name">DIOS</h1>
+    </div>
+    <button class="account-btn" id="openAccountBtn">Account</button>
+  </header>
+
+  <div class="modal-backdrop hidden" id="accountModal">
+    <div class="modal">
+      <h2>Account & API Keys</h2>
+      <p>Keys sirf tere browser mein save hongi.</p>
+      <div class="field">
+        <label>Gemini API Key (Prompt + Web / App)</label>
+        <input type="password" id="geminiKey" placeholder="AIza..." />
+      </div>
+      <div class="field">
+        <label>Hugging Face Token (FLUX Image + Video)</label>
+        <input type="password" id="hfKey" placeholder="hf_..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-close" id="closeAccountBtn">Close</button>
+        <button class="btn-save" id="saveKeysBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="empty-state" id="emptyState">
+      <div class="big-logo">D</div>
+      <h2>DIOS</h2>
+    </div>
+    <div class="card hidden" id="resultCard">
+      <span class="badge" id="agentBadge">Agent Active</span>
+      <div id="output"></div>
+    </div>
+  </main>
+
+  <div class="bottom-wrap">
+    <div class="dock-inner">
+      <div class="active-mode-pill" id="modePill">Image</div>
+      <div class="plus-menu hidden" id="plusMenu">
+        <button class="menu-item active" data-mode="image">Image</button>
+        <button class="menu-item" data-mode="video">Video</button>
+        <button class="menu-item" data-mode="web">Web</button>
+        <button class="menu-item" data-mode="app">App</button>
+      </div>
+      <div class="input-pill">
+        <button class="icon-btn" id="plusBtn" title="Select mode">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <input type="text" id="command" placeholder="Ask DIOS" />
+        <button class="icon-btn" id="micBtn" title="Voice">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+            <path d="M5 10v2a7 7 0 0 0 14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+          </svg>
+        </button>
+        <button class="send-btn" id="runBtn" title="Start">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="5 12 12 5 19 12"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = 'image';
+    const modeLabels = { image: 'Image', video: 'Video', web: 'Web', app: 'App' };
+
+    const plusBtn = document.getElementById('plusBtn');
+    const plusMenu = document.getElementById('plusMenu');
+    const modePill = document.getElementById('modePill');
+    const commandInput = document.getElementById('command');
+    const micBtn = document.getElementById('micBtn');
+    const runBtn = document.getElementById('runBtn');
+    const emptyState = document.getElementById('emptyState');
+    const resultCard = document.getElementById('resultCard');
+    const agentBadge = document.getElementById('agentBadge');
+    const output = document.getElementById('output');
+
+    const accountModal = document.getElementById('accountModal');
+    const openAccountBtn = document.getElementById('openAccountBtn');
+    const closeAccountBtn = document.getElementById('closeAccountBtn');
+    const saveKeysBtn = document.getElementById('saveKeysBtn');
+    const geminiKeyInput = document.getElementById('geminiKey');
+    const hfKeyInput = document.getElementById('hfKey');
+
+    geminiKeyInput.value = localStorage.getItem('gemini_key') || '';
+    hfKeyInput.value = localStorage.getItem('hf_token') || '';
+
+    openAccountBtn.addEventListener('click', () => accountModal.classList.remove('hidden'));
+    closeAccountBtn.addEventListener('click', () => accountModal.classList.add('hidden'));
+    saveKeysBtn.addEventListener('click', () => {
+      localStorage.setItem('gemini_key', geminiKeyInput.value.trim());
+      localStorage.setItem('hf_token', hfKeyInput.value.trim());
+      accountModal.classList.add('hidden');
+    });
+
+    plusBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      plusMenu.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!plusMenu.contains(e.target) && !plusBtn.contains(e.target)) {
+        plusMenu.classList.add('hidden');
+      }
+    });
+
+    document.querySelectorAll('.menu-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        modePill.textContent = modeLabels[currentMode];
+        commandInput.placeholder = 'Ask DIOS';
+        plusMenu.classList.add('hidden');
+        commandInput.focus();
+      });
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.interimResults = false;
+      micBtn.addEventListener('click', () => {
+        recognition.start();
+        micBtn.classList.add('listening');
+      });
+      recognition.onresult = (e) => {
+        commandInput.value = e.results[0][0].transcript;
+        micBtn.classList.remove('listening');
+        runSelectedAgent();
+      };
+      recognition.onerror = () => micBtn.classList.remove('listening');
+      recognition.onend = () => micBtn.classList.remove('listening');
+    } else {
+      micBtn.disabled = true;
+    }
+
+    runBtn.addEventListener('click', runSelectedAgent);
+    commandInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runSelectedAgent();
+    });
+
+    async function boostPrompt(userText, type) {
+      const key = (localStorage.getItem('gemini_key') || '').trim();
+      if (key) {
+        try {
+          const instruction = type === 'video'
+            ? `Convert this idea into a single detailed cinematic 9:16 video prompt in English. Include realistic motion, camera angle, natural lighting, 8k photorealistic style. Return ONLY the prompt. Idea: "${userText}"`
+            : `Convert this idea into a single ultra-realistic 8k DSLR photography prompt in English for FLUX image generation. Sharp natural textures, realistic anatomy, dramatic lighting, 85mm lens, National Geographic quality, no cartoon, no illustration, no 3d render. Return ONLY the prompt. Idea: "${userText}"`;
+
+          const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + key, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: instruction }] }] })
+          });
+          const data = await res.json(); if (data.error) { output.innerHTML = '<div class="status-log">Gemini Error: ' + (data.error.message || JSON.stringify(data.error)) + '</div>'; return; }
+          const improved = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (improved) return improved.replace(/```/g, '');
+        } catch (err) {}
+      }
+      if (type === 'video') {
+        return 'Cinematic 9:16 vertical HD video of ' + userText + ', smooth camera motion, ultra realistic, natural lighting, 8k photorealistic, no cartoon';
+      }
+      return 'Ultra realistic raw DSLR photograph of ' + userText + ', sharp natural fur and skin texture, realistic anatomy, dramatic golden hour lighting, 85mm lens, National Geographic wildlife photography, 8k, no cartoon, no illustration, no 3d render';
+    }
+
+    async function runSelectedAgent() {
+      const text = commandInput.value.trim();
+      if (!text) return;
+
+      emptyState.classList.add('hidden');
+      resultCard.classList.remove('hidden');
+
+      if (currentMode === 'image') {
+        agentBadge.textContent = 'Image Agent (FLUX)';
+        await buildImagePro(text);
+      } else if (currentMode === 'video') {
+        agentBadge.textContent = 'Video Agent';
+        await buildVideoWithFallback(text);
+      } else if (currentMode === 'web') {
+        agentBadge.textContent = 'Web Builder Agent';
+        await buildWebOrApp(text, 'website');
+      } else {
+        agentBadge.textContent = 'App Builder Agent';
+        await buildWebOrApp(text, 'mobile web app');
+      }
+    }
+
+    async function buildImagePro(prompt) {
+      output.innerHTML = '<div class="status-log">Prompt optimize ho raha hai...</div>';
+      const proPrompt = await boostPrompt(prompt, 'image');
+      const hfToken = (localStorage.getItem('hf_token') || '').trim();
+
+      output.innerHTML = `
+        <div style="font-size:0.75rem;color:#9ca3af;margin-bottom:8px;">● Agent 1 working... → Agent 2 ready</div>
+        <div class="status-log" id="imgLog">Generating image...<br></div>
+      `;
+      const logEl = document.getElementById('imgLog');
+
+      if (hfToken) {
+        logEl.innerHTML += 'Engine 1: FLUX.1-schnell (Hugging Face)...<br>';
+        try {
+          const res = await fetch('https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + hfToken,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ inputs: proPrompt })
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            if (blob.size > 5000) {
+              const imgUrl = URL.createObjectURL(blob);
+              output.innerHTML = `
+                <div style="font-size:0.75rem;color:#9ca3af;margin-bottom:8px;">● Agent 1 working... → Agent 2 ready</div>
+                <img style="width:100%;margin-bottom:-12%;clip-path:inset(0 0 11% 0);border-radius:12px;" src="${imgUrl}" alt="DIOS Generated Image" />
+                <p style="margin-top:10px;"><a href="${imgUrl}" download="dios-image.png" style="color:#60a5fa;">Download HD (.png) ↓</a></p>
+              `;
+              return;
+            }
+          }
+          logEl.innerHTML += 'Engine 1 skip (' + res.status + ') — Engine 2...<br>';
+        } catch (err) {
+          output.innerHTML = '<div class="status-log">HF Error: ' + err.message + '</div>'; return;
+        }
+      }
+
+      const seed = Math.floor(Math.random() * 99999);
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(proPrompt) + '?width=1080&height=1450&nologo=true&model=flux&seed=' + seed;
+
+      output.innerHTML = `
+        <div style="font-size:0.75rem;color:#9ca3af;margin-bottom:8px;">● Agent 1 working... → Agent 2 ready</div>
+        <img style="width:100%;margin-bottom:-12%;clip-path:inset(0 0 11% 0);border-radius:12px;" src="${url}" alt="DIOS Generated Image" />
+        <p style="margin-top:10px;"><a href="${url}" target="_blank" style="color:#60a5fa;"><span style="display:inline-flex;gap:18px;align-items:center;color:#e5e7eb;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span></a></p>
+      `;
+    }
+
+    async function buildVideoWithFallback(prompt) {
+      const hfToken = (localStorage.getItem('hf_token') || '').trim();
+      output.innerHTML = '<div class="status-log">Video prompt ready kar raha hoon...</div>';
+      const proPrompt = await boostPrompt(prompt, 'video');
+
+      output.innerHTML = `
+        <div style="font-size:0.75rem;color:#9ca3af;margin-bottom:8px;">● Agent 1 working... → Agent 2 ready</div>
+        <div class="status-log" id="vLog">Starting video engine...<br></div>
+      `;
+      const logEl = document.getElementById('vLog');
+
+      if (!hfToken) {
+        logEl.innerHTML += 'Account section mein ja kar Hugging Face Token (hf_...) save kar.';
+        return;
+      }
+
+      const freeModels = [
+        { name: 'ModelScope T2V', url: 'https://router.huggingface.co/hf-inference/models/ali-vilab/text-to-video-ms-1.7b' },
+        { name: 'Zeroscope v2', url: 'https://router.huggingface.co/hf-inference/models/cerspense/zeroscope_v2_576w' },
+        { name: 'AnimateDiff Lightning', url: 'https://router.huggingface.co/hf-inference/models/ByteDance/AnimateDiff-Lightning' }
+      ];
+
+      for (const model of freeModels) {
+        logEl.innerHTML += 'Checking ' + model.name + '...<br>';
+        try {
+          const res = await fetch(model.url, {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + hfToken,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ inputs: proPrompt })
+          });
+          if (res.ok) {
+            const videoBlob = await res.blob();
+            if (videoBlob.size > 5000) {
+              const videoUrl = URL.createObjectURL(videoBlob);
+              output.innerHTML = `
+                <div style="font-size:0.75rem;color:#9ca3af;margin-bottom:8px;">● Agent 1 working... → Agent 2 ready</div>
+                <video src="${videoUrl}" controls autoplay loop></video>
+                <p style="margin-top:10px;"><a href="${videoUrl}" download="dios-video.mp4" style="color:#60a5fa;">Download Video (.mp4) ↓</a></p>
+              `;
+              return;
+            }
+          }
+          logEl.innerHTML += model.name +  ' busy hai — next try kar raha hoon...<br>';
+        } catch (err) {
+          logEl.innerHTML += model.name + ' fail — next try kar raha hoon...<br>';
+        }
+      }
+      logEl.innerHTML += '<br><b>Abhi saare free video servers busy hain.</b> 1–2 min baad try kar.';
+    }
+
+    async function buildWebOrApp(prompt, kind) {
+      const key = (localStorage.getItem('gemini_key') || '').trim();
+      output.innerHTML = `<div class="status-log">Building ${kind}...</div>`;
+      let htmlCode = '';
+
+      if (key) {
+        try {
+          const reqPrompt = kind === 'mobile web app'
+            ? `Create a single-file modern mobile-first interactive HTML+CSS+JS web app (with header, clean dark UI, tabs or interactive controls) for: "${prompt}". Return ONLY raw HTML code, no markdown backticks.`
+            : `Create a single-file modern responsive HTML+CSS+JS website for: "${prompt}". Return ONLY raw HTML code, no markdown backticks.`;
+
+          const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + key, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: reqPrompt }] }] })
+          });
+          const data = await res.json(); if (data.error) { output.innerHTML = '<div class="status-log">Gemini Error: ' + (data.error.message || JSON.stringify(data.error)) + '</div>'; return; }
+          htmlCode = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          htmlCode = htmlCode.replace(/```html|```/g, '').trim();
+        } catch (err) {
+          output.innerHTML = '<div class="status-log">Gemini API call fail hui — Account mein key check kar.</div>';
+          return;
+        }
+      }
+
+      if (!htmlCode) {
+        htmlCode = `<!DOCTYPE html><html><body style="margin:0;font-family:sans-serif;background:#070a12;color:white;display:grid;place-items:center;height:100vh;text-align:center;padding:20px;"><div><h2>DIOS ${kind.toUpperCase()}</h2><p>${prompt}</p><p style="color:#9ca3af;font-size:14px;">Full code banane ke liye upar Account section mein Gemini API Key (AIza...) save kar.</p></div></body></html>`;
+      }
+
+      const blob = new Blob([htmlCode], { type: 'text/html' });
+      const blobUrl = URL.createObjectURL(blob);
+      output.innerHTML = `
+        <iframe src="${blobUrl}"></iframe>
+        <p style="margin-top:10px;"><a href="${blobUrl}" download="index.html" style="color:#60a5fa;">Download index.html ↓</a></p>
+      `;
+    }
+  </script>
+<script type="module" src="account-ui.js"></script>
+</body>
+</html>
+
