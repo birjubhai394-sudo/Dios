@@ -578,3 +578,25 @@ window.addEventListener('DOMContentLoaded', function() {
     }
   };
 })();
+
+(function fixApkFirebaseBypass() {
+  const isCapacitor = window.Capacitor || window.location.protocol === 'capacitor:' || (window.location.hostname === 'localhost' && /Android/i.test(navigator.userAgent));
+  if (!isCapacitor) return;
+
+  window.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+      const loginOverlays = document.querySelectorAll('#login-screen, .login-modal, #auth-overlay, [id*="login"], [class*="login"]');
+      loginOverlays.forEach(function(el) {
+        if (el.innerText && /sign in|login|google/i.test(el.innerText)) {
+          el.style.display = 'none';
+        }
+      });
+      if (!localStorage.getItem('dios_apk_user')) {
+        localStorage.setItem('dios_apk_user', JSON.stringify({
+          name: 'Birju Bhai',
+          email: 'birjubhai394@gmail.com'
+        }));
+      }
+    }, 600);
+  });
+})();
