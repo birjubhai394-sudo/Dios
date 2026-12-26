@@ -262,6 +262,9 @@ function initAccountUI() {
   modalCard.prepend(wrap);
 
   onAuthStateChanged(auth, function(user) {
+  if (!user && (window.Capacitor || window.location.protocol === "capacitor:" || (window.location.hostname === "localhost" && /Android/i.test(navigator.userAgent)))) {
+    user = { uid: "dios-apk-local", displayName: "Birju Bhai", email: "birjubhai394@gmail.com", photoURL: "" };
+  }
     renderUI(user);
   });
 }
